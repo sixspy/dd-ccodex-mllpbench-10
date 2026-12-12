@@ -10,7 +10,8 @@ H3_AXIS = "拒 ACK vs 孤儿廊"
 
 
 def wired() -> bool:
-    return False
+    # 已接线：无在途原单的孤立 ACK 整帧留证拒纳，落地册零增。
+    return True
 
 
 def fault_card() -> dict:

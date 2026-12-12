@@ -17,6 +17,8 @@ from mllpbench.hl7.segment_lexicon import CLINICAL_NOTES, all_segments, lookup_f
 from mllpbench.ingest.hex_preview import hex_dump
 from mllpbench.ingest.pipeline import IngestPipeline
 from mllpbench.ledger.archive_reader import ArchiveReader
+from mllpbench.ledger.observability import orphan_ack_snapshot
+from mllpbench.ledger.orphan_ack import OrphanAckCorridor
 from mllpbench.ledger.status_codes import STATUS_LABELS
 from mllpbench.router.narratives import ROUTE_NARRATIVES
 from mllpbench.router.profiles import PROFILES
@@ -38,6 +40,10 @@ class IngestTextBody(BaseModel):
 class IngestBytesBody(BaseModel):
     b64: str
     source_facility: str = "LAB"
+
+
+class RebindBody(BaseModel):
+    control_id: str = Field(..., min_length=1)
 
 
 def create_app() -> FastAPI:
@@ -112,6 +118,44 @@ def create_app() -> FastAPI:
         stats["depth"] = depth
         stats["soft_green"] = depth < int(stats.get("soft_limit", 500))
         return stats
+
+    # ---- 孤立 ACK：三面同源观测 ----------------------------------------
+    @app.get("/api/orphan_ack/stats")
+    def orphan_ack_stats(user: dict = Depends(require_user)):
+        return orphan_ack_snapshot(get_store())
+
+    @app.get("/api/orphan_ack/snapshot")
+    def orphan_ack_snapshot_route(user: dict = Depends(require_user)):
+        return orphan_ack_snapshot(get_store())
+
+    @app.get("/api/orphan_ack/versions")
+    def orphan_ack_versions(user: dict = Depends(require_user)):
+        store = get_store()
+        return {"rows": OrphanAckCorridor(store).list_versions()}
+
+    @app.get("/api/orphan_ack/versions/{version_id}")
+    def orphan_ack_version(version_id: int, user: dict = Depends(require_user)):
+        row = OrphanAckCorridor(get_store()).get_version(version_id)
+        if row is None:
+            return {"ok": False}
+        return {"ok": True, "row": row}
+
+    @app.post("/api/orphan_ack/versions/{version_id}/rebind")
+    def orphan_ack_rebind(version_id: int, body: RebindBody, user: dict = Depends(require_user)):
+        return OrphanAckCorridor(get_store()).rebind(version_id, body.control_id)
+
+    @app.get("/api/inbound/hall")
+    def inbound_hall(user: dict = Depends(require_user)):
+        """入站大厅提示区：与关联面、落地册同源的单一结论。"""
+        snap = orphan_ack_snapshot(get_store())
+        inbound = snap["surfaces"]["inbound"]
+        return {
+            "inbound_green": bool(inbound["ok"]),
+            "false_green": bool(inbound["false_green"]),
+            "hint": inbound["hint"],
+            "orphan_ack_rejected_total": snap["orphan_ack_rejected_total"],
+            "consistent": snap["consistent"],
+        }
 
     @app.get("/api/messages")
     def messages(status: str | None = None, user: dict = Depends(require_user)):

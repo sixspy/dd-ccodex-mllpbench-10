@@ -50,6 +50,21 @@
     queueStats: function () {
       return request("/api/queue/stats");
     },
+    orphanStats: function () {
+      return request("/api/orphan_ack/stats");
+    },
+    orphanVersions: function () {
+      return request("/api/orphan_ack/versions");
+    },
+    rebindOrphan: function (versionId, controlId) {
+      return request("/api/orphan_ack/versions/" + versionId + "/rebind", {
+        method: "POST",
+        body: JSON.stringify({ control_id: controlId }),
+      });
+    },
+    inboundHall: function () {
+      return request("/api/inbound/hall");
+    },
     ingestText: function (text, facility) {
       return request("/api/ingest/text", {
         method: "POST",

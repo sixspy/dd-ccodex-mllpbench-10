@@ -21,8 +21,13 @@ def client(tmp_path, monkeypatch):
     db_file = tmp_path / "test.sqlite"
     monkeypatch.setenv("MLLPBENCH_DB", str(db_file))
     monkeypatch.setenv("MLLPBENCH_FIXTURES", str(ROOT / "fixtures"))
+    # settings.py 在导入期已冻结 MLLPBENCH_DB，必须同步改写模块常量，
+    # 否则各用例会共用同一个文件库、计数器跨用例累加。
+    from mllpbench import settings
     from mllpbench.api import deps
 
+    monkeypatch.setattr(settings, "MLLPBENCH_DB", db_file)
+    monkeypatch.setattr(settings, "MLLPBENCH_FIXTURES", ROOT / "fixtures")
     deps.get_store.cache_clear()
     with TestClient(app) as c:
         yield c

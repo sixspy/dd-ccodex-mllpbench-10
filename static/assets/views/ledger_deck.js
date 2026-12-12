@@ -33,6 +33,17 @@
           );
         });
       },
+      tone: function (row) {
+        const ok = ["landed", "acked"];
+        const danger = ["rejected", "nacked"];
+        if (ok.indexOf(row.status) >= 0) {
+          return "ok";
+        }
+        if (danger.indexOf(row.status) >= 0) {
+          return "danger";
+        }
+        return "warn";
+      },
     },
     template: `
     <section class="panel ledger-deck">
@@ -49,7 +60,7 @@
             <td>{{ row.id }}</td>
             <td>{{ row.control_id }}</td>
             <td>{{ row.message_type }}</td>
-            <td><span class="pill">{{ row.status_label || row.status }}</span></td>
+            <td><span class="pill" :class="tone(row)">{{ row.status_label || row.status }}</span></td>
             <td>{{ row.route_profile }}</td>
             <td>{{ row.byte_size }}</td>
           </tr>

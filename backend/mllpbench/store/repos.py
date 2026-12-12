@@ -90,11 +90,70 @@ class MessageRepo:
             (control_id,),
         )
 
+    def by_control_in_transit(self, control_id: str) -> dict | None:
+        """仅匹配「在途」原单，已落地/已拒收/已签收都不算可关联原单。
+
+        孤立 ACK 判定必须走这条查询：不能用 ``by_control_id`` 把历史落地行
+        误当在途原单，否则关联面会假绿。
+        """
+        if not control_id:
+            return None
+        return self.store.fetchone(
+            "SELECT * FROM messages WHERE control_id = ? AND status = ? "
+            "ORDER BY id DESC LIMIT 1",
+            (control_id, "in_transit"),
+        )
+
     def count_in_transit(self) -> int:
         row = self.store.fetchone(
             "SELECT COUNT(*) AS c FROM messages WHERE status = 'in_transit'"
         )
         return int(row["c"]) if row else 0
+
+    def in_transit_control_ids(self) -> set[str]:
+        rows = self.store.fetchall(
+            "SELECT DISTINCT control_id FROM messages WHERE status = 'in_transit'"
+        )
+        return {str(r["control_id"]) for r in rows}
+
+    def ack_rows(self, limit: int = 200) -> list[dict]:
+        return self.store.fetchall(
+            "SELECT id, control_id, status, route_profile FROM messages "
+            "WHERE message_type LIKE 'ACK%' ORDER BY id DESC LIMIT ?",
+            (limit,),
+        )
+
+    def list_orphan_ack_rows(self, limit: int = 200) -> list[dict]:
+        """落地册中不应存在的孤立 ACK 升册行。
+
+        ACK 行的 ``control_id`` 是 MSA-2 关联号；若该号没有在途原单，且不是
+        值班重绑写入的行，则视为孤立升册。重绑行由留证廊登记且原单已推进，
+        不在此列。
+        """
+        rows = self.store.fetchall(
+            "SELECT id, control_id, status, route_profile, message_type FROM messages "
+            "WHERE message_type LIKE 'ACK%' ORDER BY id DESC LIMIT ?",
+            (limit,),
+        )
+        transit = self.in_transit_control_ids()
+        rebound = {
+            str(r["rebind_control_id"])
+            for r in self.store.fetchall(
+                "SELECT rebind_control_id FROM orphan_ack_versions "
+                "WHERE status = 'rebound'"
+            )
+        }
+        orphans: list[dict] = []
+        for row in rows:
+            if row.get("route_profile") == "ACK_REBIND":
+                continue
+            cid = str(row["control_id"])
+            if cid in transit or cid in rebound:
+                continue
+            if row["status"] in ("acked", "nacked"):
+                continue
+            orphans.append(row)
+        return orphans
 
 
 class QueueStatsRepo:

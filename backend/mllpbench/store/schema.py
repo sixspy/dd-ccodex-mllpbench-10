@@ -64,4 +64,34 @@ CREATE TABLE IF NOT EXISTS queue_stats (
     soft_limit INTEGER NOT NULL DEFAULT 500,
     hard_limit INTEGER NOT NULL DEFAULT 800
 );
+
+-- 孤立应答留证廊：无在途原单的 ACK 原始字节独立版本。
+-- version=1 为原始孤立帧，写入后永久冻结，不得改写或删除。
+-- version>=2 为值班核对后派生重绑的版本帧，原版本保持不变。
+CREATE TABLE IF NOT EXISTS orphan_ack_versions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    source_id INTEGER,
+    version INTEGER NOT NULL,
+    dedupe_key TEXT NOT NULL UNIQUE,
+    fingerprint TEXT NOT NULL,
+    control_id TEXT NOT NULL DEFAULT '',
+    message_type TEXT NOT NULL DEFAULT 'ACK',
+    payload_text TEXT NOT NULL,
+    raw_bytes_b64 TEXT NOT NULL DEFAULT '',
+    ack_code TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'frozen',
+    rebind_control_id TEXT NOT NULL DEFAULT '',
+    rebound_message_id INTEGER,
+    issues_json TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_orphan_fingerprint ON orphan_ack_versions(fingerprint);
+CREATE INDEX IF NOT EXISTS idx_orphan_source ON orphan_ack_versions(source_id);
+CREATE INDEX IF NOT EXISTS idx_orphan_status ON orphan_ack_versions(status);
+
+CREATE TABLE IF NOT EXISTS counters (
+    key TEXT PRIMARY KEY,
+    value INTEGER NOT NULL DEFAULT 0
+);
 """

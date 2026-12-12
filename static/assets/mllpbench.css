@@ -318,6 +318,77 @@ th {
   margin-top: 0;
 }
 
+.pill.danger {
+  background: #4d1f24;
+  color: #ffc4c4;
+}
+
+/* 孤立应答留证廊 */
+.orphan-corridor {
+  margin: 0.75rem 0 1.25rem;
+  padding: 0.85rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--danger);
+  border-radius: 8px;
+  background: #121a24;
+}
+
+.orphan-corridor h3 {
+  margin: 0 0 0.5rem;
+}
+
+.orphan-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.6rem;
+}
+
+.orphan-corridor table {
+  margin: 0.5rem 0 0.75rem;
+}
+
+.orphan-corridor input {
+  width: 9rem;
+  display: inline-block;
+  margin-top: 0;
+}
+
+.orphan-corridor button.secondary {
+  margin-left: 0.35rem;
+}
+
+.orphan-corridor .warn-line {
+  display: block;
+  margin-top: 0.25rem;
+}
+
+.orphan-banner {
+  margin: 0.5rem 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: #1c1418;
+  border-left: 3px solid var(--danger);
+  font-size: 0.9rem;
+}
+
+.report-box.tone-danger {
+  border-left: 3px solid var(--danger);
+}
+
+.report-box.tone-warn {
+  border-left: 3px solid var(--warn);
+}
+
+.report-box.tone-ok {
+  border-left: 3px solid var(--accent);
+}
+
+.report-hint {
+  color: var(--warn);
+  font-size: 0.88rem;
+}
+
 /* 主题微调批次 1 */
 .shell h2 {
   font-size: 1.15rem;

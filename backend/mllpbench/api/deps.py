@@ -6,16 +6,17 @@ from functools import lru_cache
 
 from fastapi import Header, HTTPException
 
+from mllpbench import settings
 from mllpbench.security.auth import AuthService
-from mllpbench.settings import MLLPBENCH_DB, MLLPBENCH_FIXTURES
 from mllpbench.store.bootstrap import bootstrap_store
 from mllpbench.store.sqlite_store import SqliteStore
 
 
 @lru_cache(maxsize=1)
 def get_store() -> SqliteStore:
-    store = SqliteStore(MLLPBENCH_DB)
-    bootstrap_store(store, MLLPBENCH_FIXTURES)
+    # 读模块属性而非导入期常量，便于测试/多实例切换库路径。
+    store = SqliteStore(settings.MLLPBENCH_DB)
+    bootstrap_store(store, settings.MLLPBENCH_FIXTURES)
     return store
 
 
